@@ -259,7 +259,8 @@
   .hero .dot-grid { position: absolute; inset: 0 0 auto 0; height: 520px; -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent); mask-image: linear-gradient(180deg, #000 40%, transparent); }
   .hero .wrap { position: relative; }
   .hero h1 { margin: var(--space-32) 0 var(--space-24); max-width: 900px; }
-  .hero .lede { max-width: 720px; margin: 0 0 var(--space-40); }
+  .hero .lede { max-width: 880px; margin: 0 0 var(--space-24); }
+  .hero .lede2 { max-width: 760px; margin: 0 0 var(--space-40); }
   .hero .actions { display: flex; gap: var(--space-16); flex-wrap: wrap; }
   .shot { margin-top: var(--space-64); border: 1px solid var(--stroke-secondary); border-radius: var(--radius-xl); overflow: hidden; background: var(--bg-secondary); }
   .shot img { display: block; width: 100%; height: auto; }
@@ -329,6 +330,24 @@
   footer { padding: var(--space-48) 0 var(--space-64); border-top: 1px solid var(--stroke-secondary); }
   footer .wrap { display: flex; gap: var(--space-24); align-items: center; flex-wrap: wrap; }
 
+
+  /* The loop */
+  .loop-row { display: grid; grid-template-columns: 5fr 7fr; gap: var(--space-48); align-items: center; padding: var(--space-48) 0; border-bottom: 1px solid var(--stroke-secondary); }
+  .loop-row:last-of-type { border-bottom: 0; }
+  .loop-row .num { margin-bottom: var(--space-16); }
+  .n8n .loop-row h3 { margin-bottom: var(--space-16); }
+  .loop-row p { margin: 0 0 var(--space-16); }
+  .loop-row img { display: block; width: 100%; border-radius: var(--radius-lg); border: 1px solid var(--stroke-secondary); }
+  .loop-row pre { font-size: 13px; line-height: 18px; padding: var(--space-16); }
+  .loop-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin-bottom: var(--space-24); }
+  .decide { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-24); }
+  .decide .card { padding: var(--space-24); }
+  .decide .card h4 { margin: 0 0 var(--space-8); }
+  .decide .card p { margin: 0 0 var(--space-12); }
+  .decide pre { margin-top: var(--space-12); }
+  .outcome { display: inline-flex; align-items: center; gap: var(--space-8); }
+  .outcome::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #191919; }
+  @media (max-width: 900px) { .loop-row, .decide { grid-template-columns: 1fr; } }
   @media (max-width: 900px) {
     .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
     .flow { grid-template-columns: 1fr; gap: var(--space-24); }
@@ -362,6 +381,7 @@
 
     <span class="capsule standalone">Test runner</span>
     <nav>
+      <a class="hide-sm body-lg" href="#loop">The loop</a>
       <a class="hide-sm body-lg" href="#how">How it works</a>
       <a class="hide-sm body-lg" href="#start">Install</a>
       <a class="hide-sm body-lg" href="#ci">CI</a>
@@ -376,9 +396,11 @@
   <div class="wrap">
     <div class="capsule-row"><span class="capsule accent">Hackathon</span><span class="capsule">December 2026</span></div>
     <h1 class="display-sm">Unit tests for n8n workflows</h1>
-    <p class="lede body-xl secondary">Write a test in YAML. Mock the nodes that call other systems. Assert which branches ran and what came out. When someone changes the workflow, the test fails, in the web UI or in CI.</p>
+    <p class="lede heading-sm">Every system that people rely on needs tests, whether it is written in code or built on a canvas. In a workflow, the logic that breaks most easily is the branching: IF, Switch and error outputs.</p>
+    <p class="lede2 body-xl secondary">Write a test in YAML, mock the nodes that call other systems, and assert which branch ran and what came out. When someone changes the workflow, the test fails, and the change becomes a decision instead of a surprise.</p>
     <div class="actions">
       <a class="btn accent" href="#start">Get started</a>
+      <a class="btn" href="#loop">See the loop</a>
       <a class="btn" href="#demo">Watch the demo</a>
       <a class="btn" href="https://github.com/softchris/n8n-test-runner">View the code</a>
     </div>
@@ -386,6 +408,80 @@
     <p class="caption body-md secondary">A one-word change to the <code>Is P1?</code> condition. Five assertions fail, and the canvas shows the path the ticket took instead.</p>
   </div>
 </div>
+
+<section id="loop">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="capsule standalone eyebrow">The loop</span>
+      <h2 class="heading-x-lg">Create a test, change the workflow, catch the change</h2>
+      <p class="body-xl secondary">A workflow edit that changes a branch saves without an error. The test is what notices.</p>
+    </div>
+    <div class="capsule-row loop-strip"><span class="capsule accent">1 Create</span><span class="capsule">2 Change</span><span class="capsule">3 Fail</span><span class="capsule">4 Decide</span></div>
+
+    <div class="loop-row">
+      <div>
+        <div class="num">1</div>
+        <h3 class="heading-md">Create a test</h3>
+        <p class="body-lg secondary">Select a workflow and click <b>From the last execution</b>, or write the YAML. The test records the path a P1 ticket takes: through <code>Is P1?</code> to <code>Notify On-call</code>.</p>
+<pre><span class="k">- name:</span> high priority goes to on-call
+  <span class="k">input:</span> { priority: <span class="s">"P1"</span> }
+  <span class="k">expect:</span>
+    <span class="k">branch:</span> { <span class="s">"Is P1?"</span>: true }
+    <span class="k">ran:</span> [Notify On-call]
+    <span class="k">not_ran:</span> [Add to Backlog]</pre>
+      </div>
+      <img src="img/pass.jpg" alt="The test passes, and the canvas shows the path to Notify On-call">
+    </div>
+
+    <div class="loop-row">
+      <div>
+        <div class="num">2</div>
+        <h3 class="heading-md">Change the workflow</h3>
+        <p class="body-lg secondary">Someone edits the <code>Is P1?</code> condition. It now compares the priority with <code>P0</code>, not <code>P1</code>.</p>
+        <p class="body-lg secondary">The workflow saves and runs. n8n shows no error, because nothing is technically wrong.</p>
+      </div>
+      <img src="img/change.jpg" alt="The IF condition in the n8n editor, changed from P1 to P0">
+    </div>
+
+    <div class="loop-row">
+      <div>
+        <div class="num">3</div>
+        <h3 class="heading-md">The test fails</h3>
+        <p class="body-lg secondary">Run the suite again. The P1 ticket now goes to <code>Add to Backlog</code>. Five assertions fail, and the canvas shows the new path in place of the expected one.</p>
+<pre><span class="bad">✖ branch: Is P1? → true</span>
+  <span class="c">Items went to output(s) [1].</span>
+<span class="bad">✖ ran: Notify On-call</span>
+  <span class="c">The node did not run.</span>
+<span class="c">path: … → Is P1? → Add to Backlog</span></pre>
+      </div>
+      <img src="img/fail.jpg" alt="The test fails, and the canvas shows the ticket going to Add to Backlog">
+    </div>
+
+    <div class="loop-row">
+      <div>
+        <div class="num">4</div>
+        <h3 class="heading-md">Decide what is correct</h3>
+        <p class="body-lg secondary">The change is now visible, and someone makes a decision. In CI, the pull request stays red until one of these happens.</p>
+      </div>
+      <div class="decide">
+        <div class="card">
+          <span class="capsule standalone" style="margin-bottom:16px">Mistake</span>
+          <h4 class="heading-xxs">Fix the workflow</h4>
+          <p class="body-md secondary">Set the condition back to <code>P1</code>. Run again.</p>
+          <p class="body-md outcome">The test passes. The bug never ships.</p>
+        </div>
+        <div class="card">
+          <span class="capsule standalone accent" style="margin-bottom:16px">Intended</span>
+          <h4 class="heading-xxs">Update the test</h4>
+          <p class="body-md secondary">Change the test so it describes the new rule.</p>
+<pre><span class="k">- name:</span> P0 goes to on-call
+  <span class="k">input:</span> { priority: <span class="s">"P0"</span> }</pre>
+          <p class="body-md outcome" style="margin-top:12px">The test passes and documents the rule.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
 <section id="demo">
   <div class="wrap">
