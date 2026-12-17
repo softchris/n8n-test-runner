@@ -6,7 +6,9 @@
 
 **Project page:** https://softchris.github.io/n8n-test-runner/
 
-![A test fails after a change to the workflow](docs/img/fail.jpg)
+[![Watch the demo: create a test, change the workflow, see the test fail](docs/img/demo-poster.jpg)](https://softchris.github.io/n8n-test-runner/#demo)
+
+▶ **Watch the demo (2 min 41 s):** [on the project page](https://softchris.github.io/n8n-test-runner/#demo) or [open the MP4](docs/demo.mp4).
 
 > Hackathon project, December 2026. This is a proof of concept. It is not production code.
 
@@ -223,8 +225,11 @@ Developers write unit tests so that a change that breaks something fails fast. n
 
 ## Demo
 
-<!-- VIDEO: replace this line with the demo video (drag the .mp4 into the GitHub editor, or link docs/demo.mp4) -->
-*Video coming soon: add a test, run it, change the workflow, see the test fail. It will also be on the [project page](https://softchris.github.io/n8n-test-runner/#demo).*
+The demo uses the *Check invoice approval* workflow. It creates a test suite from the last execution, runs it, raises the CFO limit in the workflow, and shows the test fail. Then it shows both ways forward: fix the workflow, or update the test for the new rule.
+
+[![Watch the demo](docs/img/demo-poster.jpg)](https://softchris.github.io/n8n-test-runner/#demo)
+
+Watch it [on the project page](https://softchris.github.io/n8n-test-runner/#demo), or [open the MP4](docs/demo.mp4) (1080p, 14 MB).
 
 | Workflows and suites | A passing test |
 | --- | --- |
@@ -252,7 +257,7 @@ tests:
       status: success
       ran: [Notify On-call]
       not_ran: [Add to Backlog]
-      branch: { "Is P1?": true }                   # true = output 0, false = output 1, or an index
+      branch: { "Is P1?": true }                   # IF: true/false. Switch: the output name, e.g. Approve
       output:
         Build Alert: { channel: "#oncall", tier: "enterprise" }
 
@@ -272,12 +277,14 @@ tests:
 | `status` | The execution status is `success` or `error` |
 | `ran` | Each listed node ran |
 | `not_ran` | No listed node ran |
-| `branch` | The node sent items to that output (`true` = 0, `false` = 1, or a number) |
+| `branch` | The node sent items to that output: `true` or `false` for an IF node, the output name for a Switch node (for example `Approve`), or an output number |
 | `items` | The node output that number of items |
 | `output` | The first output item contains the expected keys and values. A list compares all items. `"<any>"` matches any value |
 | `error_at` | `null`: no unhandled error. A node name: that node failed |
 
 A test with no `expect` block passes when the execution succeeds. A node name that does not exist in the workflow is reported as a failure, so typos do not pass silently.
+
+Put node names that contain a colon in quotes, for example `ran: ["Decision: approve"]`. Without quotes, YAML reads the colon as a key.
 
 ### Mocks
 
@@ -378,7 +385,7 @@ n8n-test-runner/
 │   ├── load.js          finds and validates test files
 │   └── config.js        settings from the environment
 ├── tests/               test suites (*.test.yaml)
-├── examples/            example workflow and a failing demo suite
+├── examples/            example workflows (ticket router, invoice approval) and a failing demo suite
 ├── test/                unit tests for the runner (node --test)
 └── docs/                project page (GitHub Pages) and screenshots
 ```
@@ -399,7 +406,7 @@ The only runtime dependency is `yaml`.
 pnpm test        # unit tests for the transform and assertion logic (node:test)
 ```
 
-The project page is a static file, `docs/index.html`. GitHub Pages serves it from the `docs/` folder of `main`. To add the demo video, put `demo.mp4` in `docs/`. The page shows it automatically.
+The project page is a static file, `docs/index.html`. GitHub Pages serves it from the `docs/` folder of `main`. The demo video is `docs/demo.mp4`. The page shows it when the file exists.
 
 ## Next steps
 

@@ -1,0 +1,309 @@
+{
+  "name": "Invoice approval",
+  "nodes": [
+    {
+      "id": "trigger",
+      "name": "When called by an agent",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "invoiceId",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "get",
+      "name": "Get invoice",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Example data. In a real workflow this is a Data Table, ERP or HTTP lookup.\nconst invoices = [\n  {\n    \"invoiceId\": \"INV-1001\",\n    \"vendor\": \"Northpoint Office Supplies\",\n    \"amount\": 480,\n    \"currency\": \"GBP\",\n    \"poNumber\": \"PO-7781\",\n    \"poAmount\": 500,\n    \"vendorApproved\": true\n  },\n  {\n    \"invoiceId\": \"INV-1002\",\n    \"vendor\": \"Harbour Cloud Hosting\",\n    \"amount\": 14200,\n    \"currency\": \"GBP\",\n    \"poNumber\": \"PO-7790\",\n    \"poAmount\": 14200,\n    \"vendorApproved\": true\n  },\n  {\n    \"invoiceId\": \"INV-1003\",\n    \"vendor\": \"Bright Lights Catering\",\n    \"amount\": 2350,\n    \"currency\": \"GBP\",\n    \"poNumber\": \"\",\n    \"poAmount\": 0,\n    \"vendorApproved\": true\n  },\n  {\n    \"invoiceId\": \"INV-1004\",\n    \"vendor\": \"Kestrel Print\",\n    \"amount\": 1260,\n    \"currency\": \"GBP\",\n    \"poNumber\": \"PO-7802\",\n    \"poAmount\": 1000,\n    \"vendorApproved\": true\n  },\n  {\n    \"invoiceId\": \"INV-1005\",\n    \"vendor\": \"Oakline Consulting\",\n    \"amount\": 3900,\n    \"currency\": \"GBP\",\n    \"poNumber\": \"PO-7815\",\n    \"poAmount\": 3900,\n    \"vendorApproved\": false\n  },\n  {\n    \"invoiceId\": \"INV-1006\",\n    \"vendor\": \"Meridian Furniture\",\n    \"amount\": 7500,\n    \"currency\": \"GBP\",\n    \"poNumber\": \"PO-7820\",\n    \"poAmount\": 7500,\n    \"vendorApproved\": true\n  },\n  {\n    \"invoiceId\": \"INV-1007\",\n    \"vendor\": \"Fieldstone IT\",\n    \"amount\": 960,\n    \"currency\": \"GBP\",\n    \"poNumber\": \"PO-7833\",\n    \"poAmount\": 950,\n    \"vendorApproved\": true\n  },\n  {\n    \"invoiceId\": \"INV-1008\",\n    \"vendor\": \"Atlas Logistics\",\n    \"amount\": 18750,\n    \"currency\": \"GBP\",\n    \"poNumber\": \"PO-7840\",\n    \"poAmount\": 18000,\n    \"vendorApproved\": true\n  }\n];\nconst id = $input.first().json.invoiceId;\nconst found = invoices.find((i) => i.invoiceId === id);\nreturn [{ json: found ?? {} }];"
+      }
+    },
+    {
+      "id": "policy",
+      "name": "Check policy",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "Not found",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "not-found",
+                    "leftValue": "={{ $json.invoiceId }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notExists",
+                      "singleValue": true
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "Reject",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "reject",
+                    "leftValue": "={{ !$json.vendorApproved || !$json.poNumber || $json.amount > $json.poAmount * 1.05 }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "Escalate",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "escalate",
+                    "leftValue": "={{ $json.amount > 10000 }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Approve"
+        }
+      }
+    },
+    {
+      "id": "decision-not-found",
+      "name": "Decision: not found",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        780,
+        60
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "Decision: not found-decision",
+              "name": "decision",
+              "value": "not_found",
+              "type": "string"
+            },
+            {
+              "id": "Decision: not found-reason",
+              "name": "reason",
+              "value": "No invoice exists with this ID",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "decision-reject",
+      "name": "Decision: reject",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        780,
+        220
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "Decision: reject-decision",
+              "name": "decision",
+              "value": "reject",
+              "type": "string"
+            },
+            {
+              "id": "Decision: reject-reason",
+              "name": "reason",
+              "value": "={{ !$json.vendorApproved ? 'Vendor is not approved' : !$json.poNumber ? 'Missing purchase order number' : 'Amount is more than 5% above the purchase order' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "decision-escalate",
+      "name": "Decision: escalate",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        780,
+        380
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "Decision: escalate-decision",
+              "name": "decision",
+              "value": "escalate",
+              "type": "string"
+            },
+            {
+              "id": "Decision: escalate-reason",
+              "name": "reason",
+              "value": "Amount is above £10,000, so the CFO must approve it",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "decision-approve",
+      "name": "Decision: approve",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        780,
+        540
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "Decision: approve-decision",
+              "name": "decision",
+              "value": "approve",
+              "type": "string"
+            },
+            {
+              "id": "Decision: approve-reason",
+              "name": "reason",
+              "value": "Approved vendor, purchase order matches, amount within limit",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "When called by an agent": {
+      "main": [
+        [
+          {
+            "node": "Get invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get invoice": {
+      "main": [
+        [
+          {
+            "node": "Check policy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check policy": {
+      "main": [
+        [
+          {
+            "node": "Decision: not found",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Decision: reject",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Decision: escalate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Decision: approve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

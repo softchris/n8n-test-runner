@@ -3,7 +3,8 @@
 // the output of each external node becomes a mock, and the path becomes `ran` / `not_ran`.
 
 import { stringify } from 'yaml';
-import { findUnmockedExternalNodes, isTriggerNode } from './transform.js';
+import { outputNames } from './assert.js';
+import { findUnmockedExternalNodes, isStickyNote, isTriggerNode } from './transform.js';
 
 export function slugify(name) {
 	return (
@@ -74,8 +75,20 @@ export function scaffoldSuite(workflow, execution = null) {
 	if (runData && trigger && runData[trigger.name]) {
 		const ran = Object.keys(runData).filter((n) => n !== trigger.name);
 		const notRan = (workflow.nodes ?? [])
-			.filter((n) => !n.disabled && !runData[n.name] && !isTriggerNode(n))
+			.filter((n) => !n.disabled && !runData[n.name] && !isTriggerNode(n) && !isStickyNote(n))
 			.map((n) => n.name);
+		// For each IF or Switch node that ran, record the branch it took, by output name.
+		const branch = {};
+		for (const node of workflow.nodes ?? []) {
+			const names = outputNames(node);
+			const runs = runData[node.name];
+			if (!names.length || !runs) continue;
+			const main = runs[runs.length - 1]?.data?.main ?? [];
+			const idx = main.findIndex((items) => items?.length);
+			if (idx < 0) continue;
+			const name = names[idx];
+			branch[node.name] = name === 'true' ? true : name === 'false' ? false : /^\d+$/.test(name) ? idx : name;
+		}
 		const mocks = {};
 		for (const name of external) {
 			const items = firstOutputItems(runData, name);
@@ -87,6 +100,7 @@ export function scaffoldSuite(workflow, execution = null) {
 			...(Object.keys(mocks).length ? { mocks } : {}),
 			expect: {
 				status: execution.status === 'error' ? 'error' : 'success',
+				...(Object.keys(branch).length ? { branch } : {}),
 				...(ran.length ? { ran } : {}),
 				...(notRan.length ? { not_ran: notRan } : {}),
 			},

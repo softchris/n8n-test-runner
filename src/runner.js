@@ -1,7 +1,7 @@
 // Runs test suites against an n8n instance and reports events.
 
 import { buildTrace, checkExpectations } from './assert.js';
-import { buildTestWorkflow, listEdges, isTriggerNode, TEST_WEBHOOK_NODE } from './transform.js';
+import { buildTestWorkflow, listEdges, isStickyNote, isTriggerNode, TEST_WEBHOOK_NODE } from './transform.js';
 
 /** Returns a small graph of the workflow for display. */
 export function workflowGraph(workflow) {
@@ -10,7 +10,7 @@ export function workflowGraph(workflow) {
 		name: workflow.name,
 		versionId: workflow.versionId ?? null,
 		updatedAt: workflow.updatedAt ?? null,
-		nodes: (workflow.nodes ?? []).map((n) => ({
+		nodes: (workflow.nodes ?? []).filter((n) => !isStickyNote(n)).map((n) => ({
 			name: n.name,
 			type: n.type,
 			position: n.position ?? [0, 0],
@@ -67,7 +67,8 @@ export async function runTest(client, workflow, suite, test, options = {}) {
 		if (topError) result.unhandledError = { node: topError.node?.name ?? null, message: topError.message };
 
 		const nodeNames = new Set((workflow.nodes ?? []).map((n) => n.name));
-		result.assertions = checkExpectations(test.expect ?? {}, execution, nodeNames);
+		const nodesByName = new Map((workflow.nodes ?? []).map((n) => [n.name, n]));
+		result.assertions = checkExpectations(test.expect ?? {}, execution, nodeNames, nodesByName);
 		if (result.assertions.length === 0) {
 			result.assertions.push({
 				label: 'execution succeeded (no `expect:` block)',

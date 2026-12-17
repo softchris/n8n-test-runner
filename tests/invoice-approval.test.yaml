@@ -1,0 +1,26 @@
+# Tests for the "Invoice approval" workflow (examples/invoice-approval.workflow.json).
+# Each test is one rule of the approval policy.
+workflow: Invoice approval
+
+tests:
+  - name: small invoice with a matching PO is approved
+    input: { invoiceId: "INV-1001" }          # £480, PO-7781, approved vendor
+    expect:
+      branch: { "Check policy": Approve }
+      ran: ["Decision: approve"]
+      output:
+        "Decision: approve": { decision: "approve" }
+
+  - name: invoice above £10,000 goes to the CFO
+    input: { invoiceId: "INV-1002" }          # £14,200
+    expect:
+      branch: { "Check policy": Escalate }
+      ran: ["Decision: escalate"]
+      not_ran: ["Decision: approve"]
+
+  - name: invoice without a PO number is rejected
+    input: { invoiceId: "INV-1003" }          # no purchase order
+    expect:
+      branch: { "Check policy": Reject }
+      output:
+        "Decision: reject": { decision: "reject", reason: "Missing purchase order number" }

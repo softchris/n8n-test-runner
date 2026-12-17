@@ -68,18 +68,44 @@ export function nodeOutputs(execution, nodeName) {
 	return outputs.map((o) => o ?? []);
 }
 
-function branchIndex(value) {
+/**
+ * Returns the names of a node's main outputs, as the n8n editor shows them:
+ * IF: true, false. Switch (rules mode): the renamed output keys (or the index), then the fallback.
+ * Other nodes: an empty list.
+ */
+export function outputNames(node) {
+	if (!node) return [];
+	if (/\.if$/i.test(node.type)) return ['true', 'false'];
+	if (/\.switch$/i.test(node.type) && node.parameters?.mode !== 'expression') {
+		const rules = node.parameters?.rules?.values ?? [];
+		const names = rules.map((r, i) => (r.renameOutput && r.outputKey ? String(r.outputKey) : String(i)));
+		const options = node.parameters?.options ?? {};
+		if (options.fallbackOutput === 'extra') names.push(String(options.renameFallbackOutput || 'Fallback'));
+		return names;
+	}
+	return [];
+}
+
+/** Resolves a `branch:` value (true, false, an output index, or an output name) to an output index. */
+export function branchIndex(value, names = []) {
 	if (value === true) return 0;
 	if (value === false) return 1;
 	if (Number.isInteger(value) && value >= 0) return value;
-	throw new Error(`branch value must be true, false, or an output index, got ${JSON.stringify(value)}`);
+	if (typeof value === 'string') {
+		const idx = names.findIndex((n) => n.toLowerCase() === value.toLowerCase());
+		if (idx >= 0) return idx;
+		throw new Error(
+			`"${value}" is not an output of this node.` + (names.length ? ` Outputs: ${names.join(', ')}.` : ''),
+		);
+	}
+	throw new Error(`branch value must be true, false, an output index or an output name, got ${JSON.stringify(value)}`);
 }
 
 /**
  * Checks `expect` against the execution. Returns a list of { label, pass, message }.
  * `nodeNames` is the set of node names in the workflow, used to find typos.
  */
-export function checkExpectations(expect = {}, execution, nodeNames) {
+export function checkExpectations(expect = {}, execution, nodeNames, nodesByName = new Map()) {
 	const results = [];
 	const ranSet = new Set(Object.keys(execution?.data?.resultData?.runData ?? {}));
 	const topError = execution?.data?.resultData?.error;
@@ -107,17 +133,26 @@ export function checkExpectations(expect = {}, execution, nodeNames) {
 	}
 
 	for (const [name, value] of Object.entries(expect.branch ?? {})) {
-		const label = `branch: ${name} → ${value === true ? 'true' : value === false ? 'false' : `output ${value}`}`;
+		const names = outputNames(nodesByName.get(name));
+		const shown = value === true ? 'true' : value === false ? 'false' : typeof value === 'string' ? value : `output ${value}`;
+		const label = `branch: ${name} → ${shown}`;
 		if (!known(name, label)) continue;
+		let idx;
+		try {
+			idx = branchIndex(value, names);
+		} catch (err) {
+			add(label, false, err.message);
+			continue;
+		}
 		if (!ranSet.has(name)) {
 			add(label, false, 'The node did not run.');
 			continue;
 		}
-		const idx = branchIndex(value);
 		const outputs = nodeOutputs(execution, name);
 		const taken = outputs.map((o, i) => (o.length ? i : -1)).filter((i) => i >= 0);
+		const describeOut = (i) => (names[i] && names[i] !== String(i) ? `${names[i]} (output ${i})` : `output ${i}`);
 		const pass = (outputs[idx]?.length ?? 0) > 0;
-		add(label, pass, pass ? '' : `Items went to output(s) [${taken.join(', ') || 'none'}].`);
+		add(label, pass, pass ? '' : `Items went to ${taken.length ? taken.map(describeOut).join(', ') : 'no output'}.`);
 	}
 
 	for (const [name, count] of Object.entries(expect.items ?? {})) {

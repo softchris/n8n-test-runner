@@ -844,7 +844,7 @@ node cli.js</pre>
       const res = await fetch('demo.mp4', { method: 'HEAD' });
       if (!res.ok) return;
       document.getElementById('video-slot').innerHTML =
-        '<video controls preload="metadata" poster="img/fail.jpg"><source src="demo.mp4" type="video/mp4"></video>';
+        '<video controls preload="metadata" poster="img/demo-frame.jpg"><source src="demo.mp4" type="video/mp4"></video>';
     } catch {}
   })();
 </script>
