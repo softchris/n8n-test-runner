@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>n8n test runner</title>
+		<link rel="stylesheet" href="/style.css" />
+	</head>
+	<body>
+		<header class="topbar">
+			<div class="brand">
+				<span class="logo">⧉</span>
+				<span>n8n test runner</span>
+			</div>
+			<div id="conn" class="conn">checking…</div>
+			<div class="spacer"></div>
+			<div id="summary" class="summary"></div>
+			<button id="run-selected" class="btn" hidden></button>
+			<button id="run-all" class="btn primary">Run all</button>
+		</header>
+		<main class="layout">
+			<aside class="sidebar">
+				<div class="sidebar-head">
+					<span>Workflows</span>
+					<button id="reload" class="btn ghost small" title="Reload workflows and test files">↻</button>
+				</div>
+				<input id="filter" class="filter" type="search" placeholder="Filter workflows…" />
+				<div id="suites" class="suites"></div>
+			</aside>
+			<section id="detail" class="detail">
+				<div class="empty">Loading…</div>
+			</section>
+		</main>
+		<script type="module" src="/app.js"></script>
+	</body>
+</html>

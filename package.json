@@ -1,0 +1,26 @@
+{
+  "name": "n8n-test-runner",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Unit tests for n8n workflows: mocked nodes, branch and error assertions, a web UI, and a CLI for CI.",
+  "type": "module",
+  "bin": {
+    "n8n-test": "./cli.js"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test:workflows": "node cli.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "yaml": "^2.6.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/softchris/n8n-test-runner"
+  },
+  "homepage": "https://softchris.github.io/n8n-test-runner/"
+}

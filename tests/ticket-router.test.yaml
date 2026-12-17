@@ -1,0 +1,47 @@
+# Unit tests for the "Ticket router" workflow (examples/ticket-router.workflow.json).
+workflow: Ticket router        # workflow name or ID in n8n
+# trigger: Manual Trigger      # optional when the workflow has exactly one trigger
+
+tests:
+  - name: high priority goes to on-call
+    input: { priority: "P1", customer: "acme" }
+    mocks:
+      Get Customer: { tier: "enterprise" }
+      Notify On-call: { ok: true }
+    expect:
+      status: success
+      ran: [Notify On-call]
+      not_ran: [Add to Backlog, Log Failure]
+      branch: { "Is P1?": true }
+      output:
+        Build Alert: { channel: "#oncall", tier: "enterprise", text: "P1 ticket from acme" }
+
+  - name: low priority goes to backlog
+    input: { priority: "P3", customer: "globex" }
+    mocks:
+      Get Customer: { tier: "free" }
+      Add to Backlog: { id: 42 }
+    expect:
+      branch: { "Is P1?": false }
+      ran: [Add to Backlog]
+      not_ran: [Build Alert, Notify On-call]
+
+  - name: CRM failure goes to the error branch
+    input: { priority: "P1", customer: "initech" }
+    mocks:
+      Get Customer: { error: "503 Service Unavailable" }
+    expect:
+      ran: [Log Failure]
+      not_ran: [Is P1?, Notify On-call]
+      output:
+        Log Failure: { failed: true, customer: "initech" }
+      error_at: null      # the error is handled, so the execution succeeds
+
+  - name: on-call webhook failure stops the workflow
+    input: { priority: "P1", customer: "acme" }
+    mocks:
+      Get Customer: { tier: "enterprise" }
+      Notify On-call: { error: "connection refused" }
+    expect:
+      status: error
+      error_at: Notify On-call
