@@ -1,0 +1,16 @@
+# Demo of failures. Run it with: node cli.js examples/failing-demo.test.yaml
+workflow: Ticket router
+tests:
+  - name: wrong branch and wrong output
+    input: { priority: "P2", customer: "acme" }
+    mocks:
+      Get Customer: { tier: "pro" }
+    expect:
+      branch: { "Is P1?": true }
+      ran: [Notify On-call]
+      output:
+        Log Failure: { failed: true }
+  - name: typo in node name
+    input: { priority: "P1" }
+    mocks:
+      Get Cusotmer: { tier: "pro" }

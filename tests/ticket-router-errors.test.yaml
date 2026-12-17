@@ -1,0 +1,9 @@
+workflow: Ticket router
+tests:
+  - name: backlog failure stops the workflow
+    input: { priority: "P3", customer: "globex" }
+    mocks:
+      Get Customer: { tier: "free" }
+      Add to Backlog: { error: "tracker down" }
+    expect:
+      error_at: Add to Backlog
