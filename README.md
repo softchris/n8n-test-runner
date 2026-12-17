@@ -1,6 +1,8 @@
 # n8n test runner
 
-**Unit tests for n8n workflows.** Write a test in YAML, mock the nodes that call other systems, assert which branches ran and what came out. Run tests from a web UI or from CI. When someone changes a workflow, a test fails.
+> Every system that people rely on needs tests, whether it is written in code or built on a canvas. In a workflow, the logic that breaks most easily is the branching: IF, Switch and error outputs. Change one condition, and items take a different path. The workflow still runs, and nothing tells you until production.
+
+**Unit tests for n8n workflows.** Write a test in YAML, mock the nodes that call other systems, and assert which branches ran and what came out. Run tests from a web UI or from CI. When someone changes a workflow, a test fails, and the change becomes a decision instead of a surprise.
 
 **Project page:** https://softchris.github.io/n8n-test-runner/
 
@@ -10,6 +12,7 @@
 
 ## Contents
 
+- [Catch a change before it ships](#catch-a-change-before-it-ships)
 - [The problem](#the-problem)
 - [What it does](#what-it-does)
 - [Demo](#demo)
@@ -20,6 +23,59 @@
 - [Project layout](#project-layout)
 - [Limits](#limits)
 - [Next steps](#next-steps)
+
+## Catch a change before it ships
+
+This is the loop the runner is built for: create a test, change the workflow, see the test fail, and decide what is correct.
+
+### 1. Create a test
+
+Select a workflow and click **From the last execution**, or write a YAML file. The test records the path that a P1 ticket takes: through `Is P1?` to `Notify On-call`. The test passes.
+
+```yaml
+- name: high priority goes to on-call
+  input: { priority: "P1", customer: "acme" }
+  mocks:
+    Get Customer: { tier: "enterprise" }
+    Notify On-call: { ok: true }
+  expect:
+    branch: { "Is P1?": true }
+    ran: [Notify On-call]
+    not_ran: [Add to Backlog]
+```
+
+![The test passes](docs/img/pass.jpg)
+
+### 2. Change the workflow
+
+Someone edits the `Is P1?` condition. It now compares the priority with `P0`, not `P1`. The workflow saves and runs, and n8n shows no error.
+
+![The IF condition changed from P1 to P0 in the n8n editor](docs/img/change.jpg)
+
+### 3. The test fails
+
+Run the suite again. The P1 ticket now goes to `Add to Backlog`, not to on-call. Five assertions fail, and the canvas shows the new path.
+
+![The test fails and shows the new path](docs/img/fail.jpg)
+
+### 4. Decide what is correct
+
+The change is now visible, and someone must make a decision:
+
+| If the change was | Do this | Result |
+| --- | --- | --- |
+| A mistake | Fix the workflow. Set the condition back to `P1`. | The test passes again. The bug never reaches production. |
+| Intended | Update the test, so that it describes the new rule. | The test passes, and it documents the new behavior. |
+
+To update the test for a new rule, change the input and the name:
+
+```yaml
+- name: P0 goes to on-call          # the new rule
+  input: { priority: "P0", customer: "acme" }
+  # ...same mocks and expectations
+```
+
+In CI, the pull request stays red until one of the two happens.
 
 ## The problem
 
