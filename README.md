@@ -252,7 +252,7 @@ tests:
       status: success
       ran: [Notify On-call]
       not_ran: [Add to Backlog]
-      branch: { "Is P1?": true }                   # true = output 0, false = output 1, or an index
+      branch: { "Is P1?": true }                   # IF: true/false. Switch: the output name, e.g. Approve
       output:
         Build Alert: { channel: "#oncall", tier: "enterprise" }
 
@@ -272,12 +272,14 @@ tests:
 | `status` | The execution status is `success` or `error` |
 | `ran` | Each listed node ran |
 | `not_ran` | No listed node ran |
-| `branch` | The node sent items to that output (`true` = 0, `false` = 1, or a number) |
+| `branch` | The node sent items to that output: `true` or `false` for an IF node, the output name for a Switch node (for example `Approve`), or an output number |
 | `items` | The node output that number of items |
 | `output` | The first output item contains the expected keys and values. A list compares all items. `"<any>"` matches any value |
 | `error_at` | `null`: no unhandled error. A node name: that node failed |
 
 A test with no `expect` block passes when the execution succeeds. A node name that does not exist in the workflow is reported as a failure, so typos do not pass silently.
+
+Put node names that contain a colon in quotes, for example `ran: ["Decision: approve"]`. Without quotes, YAML reads the colon as a key.
 
 ### Mocks
 

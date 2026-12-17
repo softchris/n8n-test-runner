@@ -14,6 +14,11 @@ export const TEST_WEBHOOK_NODE = '__n8n_test_webhook';
 const TRIGGER_TYPE_PATTERN = /(trigger|webhook)$/i;
 const NON_START_TRIGGERS = new Set(['n8n-nodes-base.errorTrigger']);
 
+/** Returns true for sticky notes: canvas notes, not nodes that run. */
+export function isStickyNote(node) {
+	return node?.type === 'n8n-nodes-base.stickyNote';
+}
+
 /** Returns true when the node type is a trigger (a start node). */
 export function isTriggerNode(node) {
 	return TRIGGER_TYPE_PATTERN.test(node.type) && !NON_START_TRIGGERS.has(node.type);

@@ -82,3 +82,80 @@ test('checkExpectations: branch, ran, output, error_at', () => {
 	assert.equal(failing.filter((r) => !r.pass).length, 2);
 	assert.match(failing[0].message, /does not exist/);
 });
+
+// A Switch node shaped like a real invoice policy: three renamed rules and a renamed fallback.
+const policy = {
+	name: 'Check policy',
+	type: 'n8n-nodes-base.switch',
+	parameters: {
+		rules: {
+			values: [
+				{ outputKey: 'Not found', renameOutput: true },
+				{ outputKey: 'Reject', renameOutput: true },
+				{ outputKey: 'Escalate', renameOutput: true },
+			],
+		},
+		options: { fallbackOutput: 'extra', renameFallbackOutput: 'Approve' },
+	},
+};
+
+test('outputNames: IF and Switch with renamed outputs and fallback', async () => {
+	const { outputNames } = await import('../src/assert.js');
+	assert.deepEqual(outputNames({ type: 'n8n-nodes-base.if' }), ['true', 'false']);
+	assert.deepEqual(outputNames(policy), ['Not found', 'Reject', 'Escalate', 'Approve']);
+	assert.deepEqual(outputNames({ type: 'n8n-nodes-base.set' }), []);
+});
+
+test('checkExpectations: branch by output name', () => {
+	const execution = {
+		status: 'success',
+		data: { resultData: { runData: { 'Check policy': [{ startTime: 1, data: { main: [[], [], [], [{ json: {} }]] } }] } } },
+	};
+	const names = new Set(['Check policy']);
+	const nodes = new Map([['Check policy', policy]]);
+	const [ok] = checkExpectations({ branch: { 'Check policy': 'Approve' } }, execution, names, nodes);
+	assert.equal(ok.pass, true);
+	const [bad] = checkExpectations({ branch: { 'Check policy': 'Escalate' } }, execution, names, nodes);
+	assert.equal(bad.pass, false);
+	assert.match(bad.message, /Approve \(output 3\)/);
+	const [typo] = checkExpectations({ branch: { 'Check policy': 'Aprove' } }, execution, names, nodes);
+	assert.match(typo.message, /Outputs: Not found, Reject, Escalate, Approve/);
+});
+
+test('scaffoldSuite: branch by name, no sticky notes in not_ran', async () => {
+	const { scaffoldSuite } = await import('../src/scaffold.js');
+	const { parse } = await import('yaml');
+	const wf = {
+		id: 'wf1',
+		name: 'Check invoice approval',
+		nodes: [
+			{ name: 'When called by an agent', type: 'n8n-nodes-base.executeWorkflowTrigger', parameters: {} },
+			{ name: 'Get invoice', type: 'n8n-nodes-base.dataTable', parameters: {} },
+			policy,
+			{ name: 'Decision: approve', type: 'n8n-nodes-base.set', parameters: {} },
+			{ name: 'Decision: reject', type: 'n8n-nodes-base.set', parameters: {} },
+			{ name: 'Sticky Note policy', type: 'n8n-nodes-base.stickyNote', parameters: {} },
+		],
+		connections: {},
+	};
+	const run = (main) => [{ data: { main } }];
+	const execution = {
+		id: '110',
+		status: 'success',
+		data: {
+			resultData: {
+				runData: {
+					'When called by an agent': run([[{ json: { invoiceId: 'INV-1007' } }]]),
+					'Get invoice': run([[{ json: { amount: 960 } }]]),
+					'Check policy': run([[], [], [], [{ json: { amount: 960 } }]]),
+					'Decision: approve': run([[{ json: { decision: 'approve' } }]]),
+				},
+			},
+		},
+	};
+	const suite = parse(scaffoldSuite(wf, execution).text);
+	const t = suite.tests[0];
+	assert.deepEqual(t.input, { invoiceId: 'INV-1007' });
+	assert.deepEqual(t.expect.branch, { 'Check policy': 'Approve' });
+	assert.deepEqual(t.expect.not_ran, ['Decision: reject']);
+});
