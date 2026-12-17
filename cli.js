@@ -39,7 +39,8 @@ function onEvent(e) {
 		return;
 	}
 	if (e.type === 'suite-start') {
-		console.log(`\n${e.suite}${e.workflow ? dim(`  →  ${e.workflow.name}`) : ''}`);
+		const saved = e.workflow?.updatedAt ? ` (saved ${new Date(e.workflow.updatedAt).toLocaleString()})` : '';
+		console.log(`\n${e.suite}${e.workflow ? dim(`  →  ${e.workflow.name}${saved}`) : ''}`);
 		if (e.error) console.log(red(`  ✖ ${e.error}`));
 	}
 	if (e.type === 'test-end') {

@@ -350,6 +350,21 @@
   .decide pre { margin-top: var(--space-12); }
   .outcome { display: inline-flex; align-items: center; gap: var(--space-8); }
   .outcome::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #191919; }
+
+  /* What a test runs against */
+  .against { display: grid; grid-template-columns: 4fr 48px 4fr 48px 3fr; align-items: center; }
+  .against-inputs { display: grid; gap: var(--space-16); }
+  .against .card { padding: var(--space-24); }
+  .n8n .against h3 { margin-bottom: var(--space-8); }
+  .against .card p { margin: 0; }
+  .against-copy { background: var(--bg-primary); border: 1px solid var(--stroke-primary); }
+  .against-result { background: var(--bg-accent); }
+  .against-arrow { position: relative; height: 2px; background: var(--type-primary); margin: 0 var(--space-8); }
+  .against-arrow::after { content: ""; position: absolute; right: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--type-primary); }
+  .n8n .faq h3 { margin-bottom: var(--space-8); }
+  .faq { row-gap: var(--space-40); }
+  .faq p { margin: 0; }
+  @media (max-width: 900px) { .against { grid-template-columns: 1fr; gap: var(--space-16); } .against-arrow { width: 2px; height: 24px; margin: 0 auto; } .against-arrow::after { right: -4px; top: auto; bottom: -5px; } }
   @media (max-width: 900px) { .loop-row, .decide { grid-template-columns: 1fr; } }
   @media (max-width: 900px) {
     .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
@@ -450,7 +465,7 @@
       <div>
         <div class="num">3</div>
         <h3 class="heading-md">The test fails</h3>
-        <p class="body-lg secondary">Run the suite again. The P1 ticket now goes to <code>Add to Backlog</code>. Five assertions fail, and the canvas shows the new path in place of the expected one.</p>
+        <p class="body-lg secondary">Run the suite again. The runner fetches the workflow from n8n again, so it tests the changed version. The P1 ticket now goes to <code>Add to Backlog</code>. Five assertions fail, and the canvas shows the new path in place of the expected one.</p>
 <pre><span class="bad">✖ branch: Is P1? → true</span>
   <span class="c">Items went to output(s) [1].</span>
 <span class="bad">✖ ran: Notify On-call</span>
@@ -482,6 +497,51 @@
           <p class="body-md outcome" style="margin-top:12px">The test passes and documents the rule.</p>
         </div>
       </div>
+    </div>
+  </div>
+</section>
+
+<section id="against">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="capsule standalone eyebrow">What a test runs against</span>
+      <h2 class="heading-x-lg">The test is the specification. The workflow comes from n8n, every run.</h2>
+      <p class="body-xl secondary">A test file has no copy of the workflow. It holds the input, the mocks and the expected result. On every run, the runner fetches the latest saved version of the workflow from n8n. Change the workflow and save it, and the next run tests the change.</p>
+    </div>
+    <div class="against">
+      <div class="against-inputs">
+        <div class="card">
+          <span class="capsule standalone accent" style="margin-bottom:16px">Test file</span>
+          <h3 class="heading-xxs">Input, mocks, expect</h3>
+          <p class="body-md secondary">Lives in your repository. Changes only when you edit it.</p>
+        </div>
+        <div class="card">
+          <span class="capsule standalone" style="margin-bottom:16px">Workflow in n8n</span>
+          <h3 class="heading-xxs">Latest saved version</h3>
+          <p class="body-md secondary">Fetched through the API at the start of every run.</p>
+        </div>
+      </div>
+      <div class="against-arrow" aria-hidden="true"></div>
+      <div class="card against-copy">
+        <span class="mono-sm secondary">Disposable copy</span>
+        <h3 class="heading-xxs" style="margin:8px 0">Runs in n8n, then is deleted</h3>
+        <p class="body-md secondary">The trigger returns the input. Mocked nodes return fixtures. Every other node runs as saved: IF, Switch, Set, Code, expressions.</p>
+      </div>
+      <div class="against-arrow" aria-hidden="true"></div>
+      <div class="card against-result">
+        <span class="mono-sm">Result</span>
+        <h3 class="heading-xxs" style="margin:8px 0">Pass or fail</h3>
+        <p class="body-md">Which nodes ran and what they output, compared with <code>expect</code>.</p>
+      </div>
+    </div>
+
+    <div class="grid-3 faq" style="margin-top:48px">
+      <div><h3 class="heading-xxs">Does it run my live workflow?</h3><p class="body-md secondary">No. It runs a disposable copy made from the current saved version. The original is not changed and gets no executions from tests.</p></div>
+      <div><h3 class="heading-xxs">Which version does it test?</h3><p class="body-md secondary">The version saved in n8n when the run starts, not the published one. Unsaved editor changes are not tested. You can test a change before you publish it.</p></div>
+      <div><h3 class="heading-xxs">Does a test made from an execution snapshot the workflow?</h3><p class="body-md secondary">No. It keeps the input, the responses of external nodes as mocks, and the path that ran as assertions. The logic is always read from n8n.</p></div>
+      <div><h3 class="heading-xxs">What runs for real?</h3><p class="body-md secondary">Every node that is not mocked. That is the logic under test. Unmocked nodes that call other systems also make real calls, and the result warns you.</p></div>
+      <div><h3 class="heading-xxs">How do I know which version a result is for?</h3><p class="body-md secondary">Each test result shows "ran against the workflow as saved" with a time. The CLI prints the save time, and <code>--json</code> includes the <code>versionId</code>.</p></div>
+      <div><h3 class="heading-xxs">Can it affect production?</h3><p class="body-md secondary">The copy has no error workflow and no other active triggers, and it is deleted after the run. Use a test instance anyway, because unmocked nodes make real calls.</p></div>
     </div>
   </div>
 </section>

@@ -437,6 +437,7 @@ function renderTestDetail(root, suite, testName) {
 			${esc(graph?.name ?? suiteDef?.workflow)} · <span class="mono">${esc(suite)}</span>
 			${result ? ` · ${result.durationMs} ms` : ''}
 			${result?.executionStatus ? ` · execution: ${esc(result.executionStatus)}` : ''}
+			${result?.workflowVersion?.updatedAt ? ` · ran against the workflow as saved ${esc(new Date(result.workflowVersion.updatedAt).toLocaleString())}` : ''}
 			${result?.executionUrl ? ` · <a href="${esc(result.executionUrl)}" target="_blank">open kept execution in n8n ↗</a>` : ''}
 		</div>
 		${result?.errorMessage ? `<div class="notice error">The test could not run: ${esc(result.errorMessage)}</div>` : ''}
