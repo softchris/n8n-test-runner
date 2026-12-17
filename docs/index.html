@@ -323,6 +323,9 @@
   th { background: var(--bg-tertiary); font-weight: 500; }
 
   .deboss-m.callout { padding: var(--space-40); }
+  .prereq .card { padding: var(--space-24); }
+  .n8n .prereq h3 { margin-bottom: var(--space-8); }
+  .quick-code { position: sticky; top: 96px; align-self: start; }
   .n8n .hero h1 { margin: var(--space-32) 0 var(--space-40); }
   .n8n .card h3 { margin-bottom: var(--space-16); }
   .n8n ol.steps h3 { margin: var(--space-8) 0 var(--space-8); }
@@ -383,7 +386,7 @@
     <nav>
       <a class="hide-sm body-lg" href="#loop">The loop</a>
       <a class="hide-sm body-lg" href="#how">How it works</a>
-      <a class="hide-sm body-lg" href="#start">Install</a>
+      <a class="hide-sm body-lg" href="#start">Quick start</a>
       <a class="hide-sm body-lg" href="#ci">CI</a>
       <a class="btn small" href="https://github.com/softchris/n8n-test-runner">GitHub</a>
     </nav>
@@ -631,32 +634,56 @@
 <section id="start">
   <div class="wrap">
     <div class="section-head">
-      <span class="capsule standalone eyebrow">Install</span>
-      <h2 class="heading-x-lg">Run it against your own n8n</h2>
-      <p class="body-xl secondary">You need Node.js 20.12 or later and an n8n instance. Use a local or test instance, not production.</p>
+      <span class="capsule standalone eyebrow">Prerequisites</span>
+      <h2 class="heading-x-lg">What you need</h2>
+      <p class="body-xl secondary">The runner has no workflow engine of its own. It runs each test on an n8n instance and reads the result through the API.</p>
+    </div>
+    <div class="grid-3 prereq">
+      <div class="card"><h3 class="heading-xxs">A running n8n instance</h3><p class="body-md secondary">Local (<code>npx n8n</code>, Docker), a staging server or n8n Cloud. Use a test instance, not production: tests create temporary workflows, and nodes you do not mock make real calls.</p></div>
+      <div class="card"><h3 class="heading-xxs">The public API and a key</h3><p class="body-md secondary">Create the key in <b>Settings &gt; n8n API</b>. Self-hosted, the API is on unless <code>N8N_PUBLIC_API_DISABLED=true</code>. On n8n Cloud, it depends on the plan.</p></div>
+      <div class="card"><h3 class="heading-xxs">Reachable webhooks</h3><p class="body-md secondary">Each test starts through <code>&lt;N8N_URL&gt;/webhook/...</code>. If webhooks use another host, set <code>N8N_WEBHOOK_URL</code>.</p></div>
+      <div class="card"><h3 class="heading-xxs">Node.js 20.12 or later</h3><p class="body-md secondary">Runs the runner. Check with <code>node --version</code>.</p></div>
+      <div class="card"><h3 class="heading-xxs">pnpm or npm</h3><p class="body-md secondary">Installs the only dependency, <code>yaml</code>.</p></div>
+      <div class="card"><h3 class="heading-xxs">About five minutes</h3><p class="body-md secondary">From clone to a first test that catches a change.</p></div>
+    </div>
+
+    <div class="section-head" style="margin-top:96px">
+      <span class="capsule standalone eyebrow">Quick start</span>
+      <h2 class="heading-x-lg">From zero to a first test</h2>
     </div>
     <div class="grid-2">
       <ol class="steps">
-        <li><div><h3 class="heading-xxs">Create an API key</h3><p class="body-lg secondary">In n8n, open <b>Settings &gt; n8n API</b> and create a key.</p></div></li>
-        <li><div><h3 class="heading-xxs">Install the runner</h3><p class="body-lg secondary">Clone the repository and install one dependency.</p></div></li>
-        <li><div><h3 class="heading-xxs">Add the key</h3><p class="body-lg secondary">Copy <code>.env.example</code> to <code>.env</code> and set <code>N8N_API_KEY</code>.</p></div></li>
-        <li><div><h3 class="heading-xxs">Start the UI</h3><p class="body-lg secondary">Open <code>http://localhost:5680</code>, pick a workflow and click <b>From the last execution</b>.</p></div></li>
+        <li><div><h3 class="heading-xxs">Clone and install</h3><p class="body-lg secondary">Clone the repository and install the one dependency.</p></div></li>
+        <li><div><h3 class="heading-xxs">Start n8n</h3><p class="body-lg secondary">Skip this if an instance already runs.</p></div></li>
+        <li><div><h3 class="heading-xxs">Get an API key</h3><p class="body-lg secondary">In n8n, open <b>Settings &gt; n8n API</b>, create a key and copy it. n8n shows it one time.</p></div></li>
+        <li><div><h3 class="heading-xxs">Add it to <code>.env</code></h3><p class="body-lg secondary">Copy <code>.env.example</code> to <code>.env</code> and set <code>N8N_URL</code> and <code>N8N_API_KEY</code>. The file is in <code>.gitignore</code>.</p></div></li>
+        <li><div><h3 class="heading-xxs">Optional: import the example</h3><p class="body-lg secondary">Import <code>examples/ticket-router.workflow.json</code> in n8n and keep the name <b>Ticket router</b>.</p></div></li>
+        <li><div><h3 class="heading-xxs">Start the test runner</h3><p class="body-lg secondary">Open <code>http://localhost:5680</code>. The badge at the top turns green when the runner connects.</p></div></li>
+        <li><div><h3 class="heading-xxs">Run or create a test</h3><p class="body-lg secondary">Click <b>Run all</b>, or select a workflow and click <b>From the last execution</b>.</p></div></li>
+        <li><div><h3 class="heading-xxs">Catch a change</h3><p class="body-lg secondary">Change <code>P1</code> to <code>P0</code> in the <code>Is P1?</code> node and run again. The test fails. Change it back, and it passes.</p></div></li>
       </ol>
-<pre><span class="c"># 2. install</span>
+      <div class="quick-code">
+<pre><span class="c"># 1. clone and install</span>
 git clone https://github.com/softchris/n8n-test-runner
 cd n8n-test-runner
-pnpm install          <span class="c"># or npm install</span>
+pnpm install            <span class="c"># or npm install</span>
 
-<span class="c"># 3. configure</span>
-cp .env.example .env
-<span class="c"># N8N_URL=http://localhost:5678</span>
-<span class="c"># N8N_API_KEY=...</span>
+<span class="c"># 2. start n8n (if it is not running)</span>
+npx n8n                 <span class="c"># http://localhost:5678</span>
 
-<span class="c"># 4. start the web UI</span>
-pnpm start
+<span class="c"># 3. Settings &gt; n8n API &gt; create a key</span>
 
-<span class="c"># optional: example workflow for the example tests</span>
-<span class="c"># import examples/ticket-router.workflow.json in n8n</span></pre>
+<span class="c"># 4. add the key</span>
+cp .env.example .env</pre>
+        <p class="code-label mono-sm secondary" style="margin-top:24px">.env</p>
+<pre><span class="k">N8N_URL</span>=http://localhost:5678
+<span class="k">N8N_API_KEY</span>=paste-your-key-here</pre>
+<pre style="margin-top:24px"><span class="c"># 6. start the test runner</span>
+pnpm start              <span class="c"># http://localhost:5680</span>
+
+<span class="c"># same tests from a terminal or CI</span>
+node cli.js</pre>
+      </div>
     </div>
   </div>
 </section>

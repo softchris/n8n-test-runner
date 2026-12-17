@@ -13,10 +13,11 @@
 ## Contents
 
 - [Catch a change before it ships](#catch-a-change-before-it-ships)
+- [Prerequisites](#prerequisites)
+- [Quick start](#quick-start)
 - [The problem](#the-problem)
 - [What it does](#what-it-does)
 - [Demo](#demo)
-- [Quick start](#quick-start)
 - [Write a test](#write-a-test)
 - [How it works](#how-it-works)
 - [Run in CI](#run-in-ci)
@@ -77,6 +78,101 @@ To update the test for a new rule, change the input and the name:
 
 In CI, the pull request stays red until one of the two happens.
 
+## Prerequisites
+
+| You need | Why | How to check |
+| --- | --- | --- |
+| **A running n8n instance** | The runner does not contain a workflow engine. It runs each test on the instance and reads the result. The instance can be local (`npx n8n`, Docker), a staging server, or n8n Cloud. | Open the n8n editor in a browser, for example http://localhost:5678 |
+| **A test instance, not production** | Each test creates and deletes a temporary `[n8n-test] ...` workflow. Nodes that you do not mock make real calls. | Use your local instance, or a dedicated test instance |
+| **The n8n public API and an API key** | The runner reads workflows and executions through `/api/v1`. | **Settings > n8n API** shows the API key page. Self-hosted: the API is on unless `N8N_PUBLIC_API_DISABLED=true`. n8n Cloud: API access depends on the plan. |
+| **Production webhooks that the runner can reach** | Each test starts its copy through a webhook at `<N8N_URL>/webhook/...`. | If webhooks use a different host, set `N8N_WEBHOOK_URL` |
+| **Node.js 20.12 or later** | Runs the runner. | `node --version` |
+| **pnpm or npm** | Installs the one dependency (`yaml`). | `pnpm --version` or `npm --version` |
+
+## Quick start
+
+From zero to a first test in about five minutes.
+
+**1. Clone the repository and install**
+
+```bash
+git clone https://github.com/softchris/n8n-test-runner
+cd n8n-test-runner
+pnpm install            # or: npm install
+```
+
+**2. Start n8n** (skip this if an instance already runs)
+
+```bash
+npx n8n                 # the editor opens on http://localhost:5678
+```
+
+**3. Get an API key from the instance**
+
+In the n8n editor, open **Settings > n8n API**, click **Create an API key**, and copy the key. You can only see the key one time.
+
+**4. Add the key to a `.env` file**
+
+```bash
+cp .env.example .env
+```
+
+Then edit `.env`:
+
+```bash
+N8N_URL=http://localhost:5678      # your n8n instance
+N8N_API_KEY=paste-your-key-here
+```
+
+`.env` is in `.gitignore`, so the key stays out of git.
+
+**5. Optional: import the example workflow**
+
+In n8n, create a workflow, open the **...** menu, select **Import from File**, and choose `examples/ticket-router.workflow.json`. Keep the name **Ticket router**, because the example suites in `tests/` look for it by name.
+
+**6. Start the test runner**
+
+```bash
+pnpm start              # or: npm start
+```
+
+Open http://localhost:5680. The badge at the top shows the n8n URL in green when the runner can connect.
+
+**7. Run tests, or make your first one**
+
+- Click **Run all** to run the example suites against Ticket router.
+- Or select one of your own workflows under **Without tests**, then click **From the last execution**. Check the test in the editor, and click **Save and run**.
+
+**8. See it catch a change**
+
+Open the `Is P1?` node in Ticket router, change `P1` to `P0`, and save. Run the suite again: "high priority goes to on-call" fails. Change the value back, and it passes.
+
+To run the same tests from a terminal or in CI: `node cli.js`.
+
+**If something does not work**
+
+| Symptom | Fix |
+| --- | --- |
+| Red "not connected" badge | Check `N8N_URL`, and that n8n runs. Check that the API key is correct and was not deleted. |
+| `N8N_API_KEY is not set` | Create `.env` in the root of the repository (step 4), and restart `pnpm start`. |
+| `The test webhook did not start the workflow` | The runner cannot reach `<N8N_URL>/webhook/`. Set `N8N_WEBHOOK_URL`. |
+| `Workflow "..." does not exist` | The name in `workflow:` must match the workflow name exactly, or use the workflow ID. |
+| Workflows called `[n8n-test] ...` stay in n8n | A run stopped early. Run `node cli.js --cleanup`. |
+
+### Configuration
+
+All settings are environment variables. You can put them in `.env` in the root of the repository.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `N8N_URL` | `http://localhost:5678` | The n8n instance |
+| `N8N_API_KEY` | (none) | Public API key. Required |
+| `N8N_WEBHOOK_URL` | `N8N_URL` | Set it when webhooks use a different base URL |
+| `TESTS_DIR` | `./tests` | Folder with `*.test.yaml` files |
+| `PORT` | `5680` | Port of the web UI |
+| `KEEP_FAILED` | `false` | Keep the copy of a failed test, so you can open its execution in n8n |
+| `TEST_TIMEOUT_MS` | `30000` | Maximum time for one execution |
+
 ## The problem
 
 Developers write unit tests so that a change that breaks something fails fast. n8n workflows have no equivalent:
@@ -111,44 +207,6 @@ Developers write unit tests so that a change that breaks something fails fast. n
 | Create tests for a workflow | Test made from the last execution |
 | --- | --- |
 | ![Create](docs/img/create.jpg) | ![Editor](docs/img/editor.jpg) |
-
-## Quick start
-
-You need Node.js 20.12 or later and an n8n instance. Use a local or a test instance, not production.
-
-1. **Start n8n.** For example `npx n8n`, or your own local instance.
-2. **Create an API key.** In n8n, open **Settings > n8n API** and create a key.
-3. **Install the runner.**
-
-   ```bash
-   git clone https://github.com/softchris/n8n-test-runner
-   cd n8n-test-runner
-   pnpm install                        # or: npm install
-   cp .env.example .env                # set N8N_API_KEY (and N8N_URL if not http://localhost:5678)
-   ```
-
-4. **Optional: import the example workflow.** In n8n, select **Import from file** and choose `examples/ticket-router.workflow.json`. Keep the name "Ticket router". The example suites in `tests/` use it.
-5. **Start the web UI.**
-
-   ```bash
-   pnpm start        # http://localhost:5680
-   ```
-
-6. Click **Run all**, or select a workflow and click **From the last execution** to make your first test.
-
-### Configuration
-
-All settings are environment variables. You can put them in `.env` in the root of the repository.
-
-| Variable | Default | Description |
-| --- | --- | --- |
-| `N8N_URL` | `http://localhost:5678` | The n8n instance |
-| `N8N_API_KEY` | (none) | Public API key. Required |
-| `N8N_WEBHOOK_URL` | `N8N_URL` | Set it when webhooks use a different base URL |
-| `TESTS_DIR` | `./tests` | Folder with `*.test.yaml` files |
-| `PORT` | `5680` | Port of the web UI |
-| `KEEP_FAILED` | `false` | Keep the copy of a failed test, so you can open its execution in n8n |
-| `TEST_TIMEOUT_MS` | `30000` | Maximum time for one execution |
 
 ## Write a test
 
