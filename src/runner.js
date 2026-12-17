@@ -8,6 +8,8 @@ export function workflowGraph(workflow) {
 	return {
 		id: workflow.id,
 		name: workflow.name,
+		versionId: workflow.versionId ?? null,
+		updatedAt: workflow.updatedAt ?? null,
 		nodes: (workflow.nodes ?? []).map((n) => ({
 			name: n.name,
 			type: n.type,
@@ -45,6 +47,8 @@ export async function runTest(client, workflow, suite, test, options = {}) {
 		const built = buildTestWorkflow(workflow, test, { suiteTrigger: suite.trigger });
 		result.warnings = built.warnings;
 		result.trigger = built.triggerName;
+		// The version of the workflow that this test ran against (the last saved version in n8n).
+		result.workflowVersion = { versionId: workflow.versionId ?? null, updatedAt: workflow.updatedAt ?? null };
 
 		copy = await client.createWorkflow(built.body);
 		result.copyWorkflowId = copy.id;

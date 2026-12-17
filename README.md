@@ -13,6 +13,7 @@
 ## Contents
 
 - [Catch a change before it ships](#catch-a-change-before-it-ships)
+- [What does a test run against?](#what-does-a-test-run-against)
 - [Prerequisites](#prerequisites)
 - [Quick start](#quick-start)
 - [The problem](#the-problem)
@@ -55,7 +56,7 @@ Someone edits the `Is P1?` condition. It now compares the priority with `P0`, no
 
 ### 3. The test fails
 
-Run the suite again. The P1 ticket now goes to `Add to Backlog`, not to on-call. Five assertions fail, and the canvas shows the new path.
+Run the suite again. The runner fetches the workflow from n8n again, so it tests the changed version. The P1 ticket now goes to `Add to Backlog`, not to on-call. Five assertions fail, and the canvas shows the new path.
 
 ![The test fails and shows the new path](docs/img/fail.jpg)
 
@@ -77,6 +78,31 @@ To update the test for a new rule, change the input and the name:
 ```
 
 In CI, the pull request stays red until one of the two happens.
+
+## What does a test run against?
+
+A test file does not contain a copy of the workflow. It contains only three things: the **input**, the **mocks** and the **expected result**. The workflow logic always comes from n8n, and the runner fetches it again on every run.
+
+```mermaid
+flowchart LR
+  T["Test file<br/>input, mocks, expect<br/>(changes only when you edit it)"] --> R[Runner]
+  W["Workflow in n8n<br/>latest saved version<br/>(fetched on every run)"] --> R
+  R --> C["Disposable copy<br/>trigger returns the input<br/>mocked nodes return fixtures"]
+  C --> E[Execution in n8n]
+  E -->|which nodes ran and what they output| R
+  R --> V{Matches expect?}
+```
+
+So when you change the workflow and save it, the next run fetches the changed version. The test file stays the same, but the workflow does not, so the result can change. That is how the loop above works: **the test is the specification, and the workflow must keep to it.**
+
+| Question | Answer |
+| --- | --- |
+| Does it run my live workflow? | No. It runs a disposable copy, made from the current saved version. The original workflow is not changed and gets no executions from tests. |
+| Which version does it test? | The version that is saved in n8n when the run starts. Unsaved changes in an open editor are not tested. The runner reads the saved definition, not the published one, so you can test a change before you publish it. |
+| Does "From the last execution" store a snapshot of the workflow? | No. It stores the input, the responses of external nodes (as mocks) and the path that ran (as assertions). The logic is always read from n8n. |
+| What runs for real in the copy? | Every node that is not mocked: IF, Switch, Set, Code, Merge, expressions. That is the logic under test. Unmocked nodes that call other systems also make real calls, and the result shows a warning. |
+| How do I know which version a result is for? | The UI shows "ran against the workflow as saved &lt;time&gt;" for each test. The CLI prints the save time next to each suite, and `--json` includes the `versionId`. |
+| Can it affect production? | The copy has no error workflow and no other active triggers, and it is deleted after the run. Use a test instance anyway, because unmocked nodes make real calls. |
 
 ## Prerequisites
 
